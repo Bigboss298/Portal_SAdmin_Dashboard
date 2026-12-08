@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ChevronDown, Search } from 'lucide-react';
 import axiosInstance from '../../lib/axios';
 
 type Bank = {
@@ -30,12 +31,18 @@ export default function PaymentSettings() {
   const [paymentAccount, setPaymentAccount] = useState<PaymentAccount | null>(null);
   const [loadingAccount, setLoadingAccount] = useState(true);
   const [selectedBankCode, setSelectedBankCode] = useState('');
+  const [bankSearch, setBankSearch] = useState('');
+  const [bankListOpen, setBankListOpen] = useState(false);
+  const [activeBankIndex, setActiveBankIndex] = useState(0);
   const [accountNumber, setAccountNumber] = useState('');
   const [resolving, setResolving] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [resolvedAccount, setResolvedAccount] = useState<ResolvedAccount | null>(null);
 
   const schoolId = sessionStorage.getItem('SchoolId');
+  const filteredBanks = banks.filter((bank) =>
+    bank.name.toLocaleLowerCase().includes(bankSearch.trim().toLocaleLowerCase())
+  );
 
   useEffect(() => {
     fetchBanks();
@@ -227,22 +234,105 @@ export default function PaymentSettings() {
           <div className="p-6 space-y-4">
             {/* Bank Selection */}
             <div>
-              <label className="block text-sm font-medium text-text-primary mb-2">Bank</label>
-              <select
-                value={selectedBankCode}
-                onChange={(e) => setSelectedBankCode(e.target.value)}
-                disabled={loadingBanks}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-neutral-100 disabled:cursor-not-allowed"
-              >
-                <option value="">
-                  {loadingBanks ? 'Loading banks...' : 'Select your bank'}
-                </option>
-                {banks.map((bank) => (
-                  <option key={bank.code} value={bank.code}>
-                    {bank.name}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="payment-bank-search" className="block text-sm font-medium text-text-primary mb-2">Bank</label>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+                />
+                <input
+                  id="payment-bank-search"
+                  type="text"
+                  role="combobox"
+                  aria-label="Search and select a bank"
+                  aria-autocomplete="list"
+                  aria-expanded={bankListOpen}
+                  aria-controls="payment-bank-options"
+                  aria-activedescendant={
+                    bankListOpen && filteredBanks.length > 0
+                      ? `payment-bank-option-${activeBankIndex}`
+                      : undefined
+                  }
+                  value={bankSearch}
+                  onChange={(event) => {
+                    setBankSearch(event.target.value);
+                    setSelectedBankCode('');
+                    setResolvedAccount(null);
+                    setActiveBankIndex(0);
+                    setBankListOpen(true);
+                  }}
+                  onFocus={(event) => {
+                    event.currentTarget.select();
+                    setActiveBankIndex(0);
+                    setBankListOpen(true);
+                  }}
+                  onBlur={() => setBankListOpen(false)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown') {
+                      event.preventDefault();
+                      setBankListOpen(true);
+                      setActiveBankIndex((index) =>
+                        filteredBanks.length === 0 ? 0 : Math.min(index + 1, filteredBanks.length - 1)
+                      );
+                    } else if (event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setBankListOpen(true);
+                      setActiveBankIndex((index) => Math.max(index - 1, 0));
+                    } else if (event.key === 'Enter' && bankListOpen && filteredBanks[activeBankIndex]) {
+                      event.preventDefault();
+                      const bank = filteredBanks[activeBankIndex];
+                      setSelectedBankCode(bank.code);
+                      setBankSearch(bank.name);
+                      setResolvedAccount(null);
+                      setBankListOpen(false);
+                    } else if (event.key === 'Escape') {
+                      setBankListOpen(false);
+                    }
+                  }}
+                  disabled={loadingBanks}
+                  placeholder={loadingBanks ? 'Loading banks...' : 'Search banks...'}
+                  className="w-full rounded-lg border border-neutral-300 py-2 pl-10 pr-10 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:bg-neutral-100"
+                />
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500 transition-transform ${bankListOpen ? 'rotate-180' : ''}`}
+                />
+                {bankListOpen && !loadingBanks && (
+                  <ul
+                    id="payment-bank-options"
+                    role="listbox"
+                    className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-lg"
+                  >
+                    {filteredBanks.length > 0 ? (
+                      filteredBanks.map((bank, index) => (
+                        <li
+                          id={`payment-bank-option-${index}`}
+                          key={bank.code}
+                          role="option"
+                          aria-selected={bank.code === selectedBankCode}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onMouseEnter={() => setActiveBankIndex(index)}
+                          onClick={() => {
+                            setSelectedBankCode(bank.code);
+                            setBankSearch(bank.name);
+                            setResolvedAccount(null);
+                            setBankListOpen(false);
+                          }}
+                          className={`cursor-pointer px-3 py-2 text-sm ${
+                            index === activeBankIndex
+                              ? 'bg-primary-50 text-primary-700'
+                              : 'text-text-primary hover:bg-neutral-50'
+                          }`}
+                        >
+                          {bank.name}
+                        </li>
+                      ))
+                    ) : (
+                      <li className="px-3 py-2 text-sm text-text-secondary">No banks found.</li>
+                    )}
+                  </ul>
+                )}
+              </div>
             </div>
 
             {/* Account Number */}
