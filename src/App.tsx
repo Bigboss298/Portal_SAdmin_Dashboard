@@ -35,9 +35,11 @@ function AppContent() {
   const location = useLocation()
 
   useEffect(() => {
-    if (!schoolInfo?.name && !schoolInfo?.logo) return
+    const schoolName = schoolInfo?.name || sessionStorage.getItem('SchoolName')
+    const schoolLogo = schoolInfo?.logo || sessionStorage.getItem('SchoolLogo')
+    if (!schoolName && !schoolLogo) return
 
-    if (schoolInfo.name) document.title = schoolInfo.name
+    if (schoolName) document.title = schoolName
 
     let icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]')
     if (!icon) {
@@ -46,12 +48,12 @@ function AppContent() {
       document.head.appendChild(icon)
     }
 
-    if (!schoolInfo.logo) {
+    if (!schoolLogo) {
       icon.href = '/logo.png'
-    } else if (/^https?:\/\//i.test(schoolInfo.logo)) {
-      icon.href = schoolInfo.logo
+    } else if (/^https?:\/\//i.test(schoolLogo)) {
+      icon.href = schoolLogo
     } else {
-      const normalizedPath = schoolInfo.logo.startsWith('/') ? schoolInfo.logo : `/${schoolInfo.logo}`
+      const normalizedPath = schoolLogo.startsWith('/') ? schoolLogo : `/${schoolLogo}`
       icon.href = `${FileBaseUrl}${normalizedPath}`
     }
   }, [schoolInfo?.name, schoolInfo?.logo])

@@ -53,6 +53,14 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         }
 
         setSchoolBrand(branding);
+        if (branding?.schoolName) {
+          sessionStorage.setItem('SchoolName', branding.schoolName);
+        }
+        if (branding?.schoolLogoFilePath) {
+          sessionStorage.setItem('SchoolLogo', branding.schoolLogoFilePath);
+        } else {
+          sessionStorage.removeItem('SchoolLogo');
+        }
         applyThemeColor(branding?.colorCode || DEFAULT_PRIMARY_COLOR);
       } catch {
         if (isActive) {

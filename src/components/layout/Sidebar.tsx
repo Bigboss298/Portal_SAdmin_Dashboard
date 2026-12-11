@@ -30,8 +30,8 @@ const Sidebar: React.FC<SidebarProps> = ({ onModuleChange }) => {
 
   // Update logo from auth store or academic store
   useEffect(() => {
-    // Priority: schoolInfo.logo > currentBranding.SchoolLogoFilePath
-    let logoPath = schoolInfo?.logo || currentBranding?.SchoolLogoFilePath;
+    // Prefer the authenticated school data, then the branding loaded before login.
+    let logoPath = schoolInfo?.logo || currentBranding?.SchoolLogoFilePath || sessionStorage.getItem('SchoolLogo');
 
     if (!logoPath || typeof logoPath !== 'string' || !logoPath.trim()) {
       setLogoSrc('');
