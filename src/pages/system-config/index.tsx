@@ -73,6 +73,15 @@ export default function SystemConfigManagement() {
         </p>
       </div>
 
+      <div className="rounded-lg border border-violet-200 bg-violet-50 p-4" role="note" aria-label="Report card position configuration instructions">
+        <h2 className="font-semibold text-violet-900">Report card positions</h2>
+        <p className="mt-1 text-sm text-violet-800">
+          To show or hide student positions on report cards, add the exact configuration key <code className="rounded bg-white px-1.5 py-0.5 font-mono">ReportCardPositioningEnabled</code>.
+          Type <code className="rounded bg-white px-1.5 py-0.5 font-mono">true</code> as the value to show positions, or <code className="rounded bg-white px-1.5 py-0.5 font-mono">false</code> to hide them.
+          If this setting is not added, positions are shown by default. Rankings use the results covered by the report being generated: Midterm uses CA scores, a single-term report uses that term, and cumulative uses all terms in the session.
+        </p>
+      </div>
+
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <p className="text-red-600">{error}</p>
@@ -209,6 +218,11 @@ export default function SystemConfigManagement() {
 
 function SystemConfigModal({ isOpen, editingConfig, onClose, onSuccess }: any) {
   const { createConfiguration, updateConfiguration, isLoading } = useSystemConfigStore();
+  const knownConfigKeys = ['ScoreShare', 'ReportCardPositioningEnabled'];
+  const initialKeyType = editingConfig
+    ? (knownConfigKeys.includes(editingConfig.key) ? editingConfig.key : 'custom')
+    : '';
+  const [keyType, setKeyType] = useState(initialKeyType);
   const [formData, setFormData] = useState({
     key: editingConfig?.key || '',
     value: editingConfig?.value || '',
@@ -265,16 +279,46 @@ function SystemConfigModal({ isOpen, editingConfig, onClose, onSuccess }: any) {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">Key *</label>
-            <input
-              type="text"
-              value={formData.key}
-              onChange={(e) => setFormData({ ...formData, key: e.target.value })}
-              placeholder="e.g., PaystackKey, SchoolLogo"
-              className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm"
-              required
-              disabled={!!editingConfig}
-            />
+            <label className="block text-sm font-medium text-text-primary mb-2">Configuration key *</label>
+            {!editingConfig && (
+              <select
+                value={keyType}
+                onChange={(e) => {
+                  const selectedKeyType = e.target.value;
+                  setKeyType(selectedKeyType);
+                  setFormData((current: any) => ({
+                    ...current,
+                    key: selectedKeyType === 'custom' || selectedKeyType === '' ? '' : selectedKeyType,
+                  }));
+                }}
+                className="mb-2 w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                required
+              >
+                <option value="">Choose a built-in key or a custom key</option>
+                <option value="ScoreShare">ScoreShare — CA and exam weighting</option>
+                <option value="ReportCardPositioningEnabled">ReportCardPositioningEnabled — show or hide positions</option>
+                <option value="custom">Enter a custom configuration key</option>
+              </select>
+            )}
+            {(!editingConfig && keyType === 'custom') || (editingConfig && initialKeyType === 'custom') ? (
+              <input
+                type="text"
+                value={formData.key}
+                onChange={(e) => setFormData({ ...formData, key: e.target.value })}
+                placeholder="Enter your custom key, e.g., PaystackKey"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm"
+                required
+                disabled={!!editingConfig}
+              />
+            ) : editingConfig ? (
+              <input
+                type="text"
+                value={formData.key}
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg bg-neutral-50 font-mono text-sm"
+                required
+                disabled
+              />
+            ) : null}
             {editingConfig && (
               <p className="mt-1 text-xs text-text-tertiary">Key cannot be changed after creation</p>
             )}
@@ -293,6 +337,11 @@ function SystemConfigModal({ isOpen, editingConfig, onClose, onSuccess }: any) {
             {formData.key.trim().toLowerCase() === 'scoreshare' && (
               <p className="mt-1 text-xs text-text-tertiary">
                 Enter CA and exam shares separated by a comma, for example <code>30,70</code>. The two values must total 100; the CA share is divided equally across the three CA scores.
+              </p>
+            )}
+            {formData.key.trim().toLowerCase() === 'reportcardpositioningenabled' && (
+              <p className="mt-1 text-xs text-text-tertiary">
+                Type <code>true</code> to show positions or <code>false</code> to hide them. Leave this configuration out to show positions by default.
               </p>
             )}
           </div>
